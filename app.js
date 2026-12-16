@@ -19,15 +19,25 @@ const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${h}</th
 
 let latest, scores, history;
 
+// phones: no drag or zoom (so the page still scrolls under a finger), the unit in the corner
+// instead of a rotated axis title, and room under the chart for a legend that wraps
+const phone = () => matchMedia("(max-width: 640px)").matches;
+const PLOT = { responsive: true, displayModeBar: false, scrollZoom: false };
+
 function layout(yTitle) {
+  const small = phone();
   return {
     paper_bgcolor: css("--surface"), plot_bgcolor: css("--surface"),
-    font: { color: css("--text"), family: "system-ui, sans-serif" },
-    margin: { l: 56, r: 12, t: 8, b: 36 }, hovermode: "x unified",
+    font: { color: css("--text"), family: "system-ui, sans-serif", size: small ? 12 : 13 },
+    margin: small ? { l: 8, r: 8, t: 22, b: 80 } : { l: 56, r: 12, t: 8, b: 36 },
+    hovermode: "x unified", dragmode: small ? false : "zoom",
     hoverlabel: { bgcolor: css("--surface") },
-    legend: { orientation: "h", y: -0.12 },
-    xaxis: { gridcolor: css("--grid") },
-    yaxis: { gridcolor: css("--grid"), title: { text: yTitle } },
+    legend: small ? { orientation: "h", x: 0, y: -0.14, yanchor: "top" } : { orientation: "h", y: -0.12 },
+    xaxis: { gridcolor: css("--grid"), fixedrange: small, ...(small ? { nticks: 4 } : {}) },
+    yaxis: { gridcolor: css("--grid"), fixedrange: small, automargin: true,
+      ...(small ? {} : { title: { text: yTitle } }) },
+    annotations: small ? [{ text: yTitle, xref: "paper", yref: "paper", x: 0, y: 1.02, yanchor: "bottom",
+      showarrow: false, font: { color: css("--muted"), size: 12 } }] : [],
   };
 }
 
@@ -51,8 +61,9 @@ function drawForecast() {
   const l = layout("MW");
   const issue = latest.issue_time.slice(0, 16);
   l.shapes = [{ type: "line", x0: issue, x1: issue, yref: "paper", y0: 0, y1: 1, line: { color: css("--muted"), width: 1, dash: "dot" } }];
-  l.annotations = [{ x: issue, y: 1, yref: "paper", text: "issued", showarrow: false, xanchor: "left", font: { color: css("--muted") } }];
-  Plotly.react("forecast-chart", traces, l, { responsive: true, displayModeBar: false });
+  l.annotations = [...l.annotations, { x: issue, y: 1, yref: "paper", text: "issued", showarrow: false,
+    xanchor: "left", font: { color: css("--muted") } }];
+  Plotly.react("forecast-chart", traces, l, PLOT);
 
   const peaks = {};
   for (const m of present(z.models)) {
@@ -112,8 +123,9 @@ function drawActuals() {
     { step: "all", label: "all" }] };
   // open on the last two weeks once there is more than that
   if (t.ts.length > 14 * 24) l.xaxis.range = [t.ts[t.ts.length - 14 * 24], t.ts[t.ts.length - 1]];
-  l.margin.t = 32;
-  Plotly.react("actual-chart", traces, l, { responsive: true, displayModeBar: false });
+  l.margin.t = phone() ? 58 : 32;
+  if (phone()) l.xaxis.rangeselector.y = 1.12;  // above the unit label, not on top of it
+  Plotly.react("actual-chart", traces, l, PLOT);
 
   const cols = present(h.mape);
   $("recent").innerHTML = !h.days.length ? `<p>${waiting()}</p>`
@@ -133,11 +145,12 @@ function drawErrors() {
   const l = layout("MAPE %");
   l.xaxis.type = "date";
   l.xaxis.tickformat = "%b %d";
+  if (h.dates.length <= 7) { l.xaxis.dtick = 86400000; delete l.xaxis.nticks; }  // one tick a day, no repeats
   l.yaxis.rangemode = "tozero";
   Plotly.react("mape-chart", present(h.mape).map((m) => ({
     x: h.dates, y: h.mape[m], name: MODELS[m].label, mode: "lines+markers", marker: { size: 8 },
     line: { color: css(MODELS[m].color), width: 2 }, hovertemplate: "%{y:.2f}%",
-  })), l, { responsive: true, displayModeBar: false });
+  })), l, PLOT);
 }
 
 function drawZones() {
@@ -178,8 +191,8 @@ function drawMethods() {
     <li><b>Scoring:</b> all models are scored on the same hours and the same actuals (palIntegrated).
       NYCA is the sum of the 11 zones: actuals, NYISO and every model are summed the same way.
       Summing zonal 10-90% limits makes the statewide band wider than needed. Holidays and extreme days are included.</li>
-  </ul>` + table(["Model", "Version used in the latest run"],
-    present(latest.versions).map((m) => [swatch(m), latest.versions[m]]));
+  </ul><div class="scroll">` + table(["Model", "Version used in the latest run"],
+    present(latest.versions).map((m) => [swatch(m), latest.versions[m]])) + "</div>";
 }
 
 function drawAll() { drawLeaderboard(); drawActuals(); drawErrors(); drawZones(); drawForecast(); }
@@ -204,6 +217,9 @@ async function load(name) {
   $("bands").addEventListener("change", drawForecast);
   $("bucket").addEventListener("change", drawLeaderboard);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+  // redraw when a phone is turned, since the chart layout differs by width
+  let wasPhone = phone();
+  addEventListener("resize", () => { if (phone() !== wasPhone) { wasPhone = phone(); drawAll(); } });
   drawMethods();
   drawAll();
 })();
