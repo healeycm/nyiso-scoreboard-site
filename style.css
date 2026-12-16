@@ -1,0 +1,30 @@
+:root {
+  color-scheme: light;
+  --surface: #ffffff; --text: #191919; --muted: #666666; --grid: #e7e7e7;
+  --chronos2: #257de0; --chronos3: #f47230; --timestral: #00b894; --nyiso: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #191919; --text: #efefef; --muted: #9c9c9c; --grid: #333333;
+    --chronos2: #338ced; --chronos3: #e76624; --timestral: #00a888; --nyiso: #d28e05;
+  }
+}
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+h2 { font-size: 1.1rem; margin: 32px 0 8px; }
+p { margin: 4px 0; }
+a { color: inherit; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.controls { margin-top: 16px; }
+label { margin-right: 16px; }
+select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--grid); border-radius: 4px; padding: 2px 6px; }
+.chart { width: 100%; height: 420px; }
+.chart.none { height: auto; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+th { color: var(--muted); font-weight: 600; }
+th:first-child, td:first-child { text-align: left; }
+.swatch { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; }

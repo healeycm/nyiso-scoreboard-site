@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NYISO load forecast scoreboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>NYISO load forecast scoreboard</h1>
+    <p>Can general-purpose time series models forecast New York's electricity load better than the grid operator?
+      Live forecasts only, hourly load.</p>
+    <p class="muted" id="updated">Loading…</p>
+    <p class="muted"><a href="#methods">Methods and data caveats</a></p>
+  </header>
+
+  <div class="controls"><label>Zone <select id="zone"></select></label></div>
+
+  <section>
+    <h2>Scoreboard since the first live day</h2>
+    <label>Horizon <select id="bucket">
+      <option value="D1" selected>day ahead</option><option value="D2">two days ahead</option>
+    </select></label>
+    <div class="scroll" id="leaderboard"></div>
+    <p class="muted">MAPE is the average hourly error in percent, MAE the same in MW; lower is better.
+      Peak error is the miss on the day's highest hour. p is the chance of a gap from NYISO this large
+      if both were equally good (Diebold–Mariano), shown from 20 days.</p>
+  </section>
+
+  <section>
+    <h2>What we forecast a day ahead, and what happened</h2>
+    <div id="actual-chart" class="chart"></div>
+    <details><summary>Daily peaks (table)</summary><div class="scroll" id="recent"></div></details>
+  </section>
+
+  <section>
+    <h2>Day-ahead error by day</h2>
+    <div id="mape-chart" class="chart"></div>
+  </section>
+
+  <section>
+    <h2>All zones: day-ahead MAPE</h2>
+    <div class="scroll" id="zones"></div>
+    <p class="muted">Bold marks the lowest error in each zone.</p>
+  </section>
+
+  <section>
+    <h2>Latest forecast</h2>
+    <label class="check"><input type="checkbox" id="bands"> 80% bands</label>
+    <div id="forecast-chart" class="chart"></div>
+    <details><summary>Peak by day (table)</summary><div class="scroll" id="forecast-table"></div></details>
+  </section>
+
+  <section id="methods">
+    <h2>Methods</h2>
+    <div id="methods-body"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
