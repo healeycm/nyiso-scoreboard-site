@@ -11,51 +11,39 @@
 <main>
   <header>
     <h1>NYISO load forecast scoreboard</h1>
-    <p>Can general-purpose time series models forecast New York's electricity load better than the grid operator?
-      Live forecasts only, hourly load.</p>
+    <p>Can general-purpose forecasting models beat the grid operator at New York's electricity load?
+      Live day-ahead forecasts only. <a href="#methods">How it works</a></p>
     <p class="muted" id="updated">Loading…</p>
-    <p class="muted"><a href="#methods">Methods and data caveats</a></p>
   </header>
 
   <div class="controls"><label>Zone <select id="zone"></select></label></div>
 
   <section>
-    <h2>Scoreboard since the first live day</h2>
-    <label>Horizon <select id="bucket">
-      <option value="D1" selected>day ahead</option><option value="D2">two days ahead</option>
-    </select></label>
+    <h2>Scoreboard</h2>
     <div class="scroll" id="leaderboard"></div>
-    <p class="muted">MAPE is the average hourly error in percent, MAE the same in MW; lower is better.
-      Peak error is the miss on the day's highest hour. p is the chance of a gap from NYISO this large
-      if both were equally good (Diebold–Mariano), shown from 20 days.</p>
+    <p class="muted">Day-ahead forecasts of hourly load. MAPE is the average hourly error in percent; lower is better.
+      Peak miss is the average error on each day's highest hour, in MW.</p>
   </section>
 
   <section>
-    <h2>What we forecast a day ahead, and what happened</h2>
+    <h2>Forecast and actual load</h2>
     <div id="actual-chart" class="chart"></div>
     <details><summary>Daily peaks (table)</summary><div class="scroll" id="recent"></div></details>
   </section>
 
   <section>
-    <h2>Day-ahead error by day</h2>
+    <h2>Error by day</h2>
     <div id="mape-chart" class="chart"></div>
   </section>
 
   <section>
-    <h2>All zones: day-ahead MAPE</h2>
+    <h2>All zones</h2>
     <div class="scroll" id="zones"></div>
-    <p class="muted">Bold marks the lowest error in each zone.</p>
-  </section>
-
-  <section>
-    <h2>Latest forecast</h2>
-    <label class="check"><input type="checkbox" id="bands"> 80% bands</label>
-    <div id="forecast-chart" class="chart"></div>
-    <details><summary>Peak by day (table)</summary><div class="scroll" id="forecast-table"></div></details>
+    <p class="muted">Day-ahead MAPE. Bold is the lowest in each zone.</p>
   </section>
 
   <section id="methods">
-    <h2>Methods</h2>
+    <h2>How it works</h2>
     <div id="methods-body"></div>
   </section>
 </main>

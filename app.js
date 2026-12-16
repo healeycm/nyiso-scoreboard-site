@@ -8,6 +8,10 @@ const MODELS = {
   NYISO: { label: "NYISO", color: "--nyiso" },
 };
 const ORDER = Object.keys(MODELS);
+const INPUT_NAMES = {
+  temp_c: "temperature", heat_index_c: "heat index", wind_chill_c: "wind chill",
+  radiation_wm2: "solar radiation", holiday: "a holiday flag",
+};
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const $ = (id) => document.getElementById(id);
 const present = (obj) => ORDER.filter((m) => m in obj);
@@ -19,8 +23,8 @@ const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${h}</th
 
 let latest, scores, history;
 
-// phones: no drag or zoom (so the page still scrolls under a finger), the unit in the corner
-// instead of a rotated axis title, and room under the chart for a legend that wraps
+// phones: no drag or zoom (so the page still scrolls under a finger), the unit in the corner instead of
+// a rotated axis title, and room under the chart for a legend that wraps
 const phone = () => matchMedia("(max-width: 640px)").matches;
 const PLOT = { responsive: true, displayModeBar: false, scrollZoom: false };
 
@@ -34,51 +38,13 @@ function layout(yTitle) {
     hoverlabel: { bgcolor: css("--surface") },
     legend: small ? { orientation: "h", x: 0, y: -0.14, yanchor: "top" } : { orientation: "h", y: -0.12 },
     xaxis: { gridcolor: css("--grid"), fixedrange: small, ...(small ? { nticks: 4 } : {}) },
-    yaxis: { gridcolor: css("--grid"), fixedrange: small, automargin: true,
-      ...(small ? {} : { title: { text: yTitle } }) },
+    yaxis: { gridcolor: css("--grid"), fixedrange: small, automargin: true, ...(small ? {} : { title: { text: yTitle } }) },
     annotations: small ? [{ text: yTitle, xref: "paper", yref: "paper", x: 0, y: 1.02, yanchor: "bottom",
       showarrow: false, font: { color: css("--muted"), size: 12 } }] : [],
   };
 }
 
-function drawForecast() {
-  const z = latest.zones[$("zone").value];
-  const names = present(z.models);
-  const traces = [];
-  if ($("bands").checked) {
-    for (const m of names.filter((m) => z.models[m].q10)) {
-      const g = z.models[m], color = css(MODELS[m].color);
-      traces.push({ x: g.ts, y: g.q10, mode: "lines", line: { width: 0 }, hoverinfo: "skip", showlegend: false, legendgroup: m });
-      traces.push({ x: g.ts, y: g.q90, mode: "lines", line: { width: 0 }, fill: "tonexty",
-        fillcolor: color + "26", hoverinfo: "skip", showlegend: false, legendgroup: m });
-    }
-  }
-  traces.push({ x: z.actual.ts, y: z.actual.mw, name: "Actual", mode: "lines", line: { color: css("--text"), width: 2.5 } });
-  for (const m of names) {
-    traces.push({ x: z.models[m].ts, y: z.models[m].q50, name: MODELS[m].label, legendgroup: m, mode: "lines",
-      line: { color: css(MODELS[m].color), width: 2, dash: MODELS[m].dash } });
-  }
-  const l = layout("MW");
-  const issue = latest.issue_time.slice(0, 16);
-  l.shapes = [{ type: "line", x0: issue, x1: issue, yref: "paper", y0: 0, y1: 1, line: { color: css("--muted"), width: 1, dash: "dot" } }];
-  l.annotations = [...l.annotations, { x: issue, y: 1, yref: "paper", text: "issued", showarrow: false,
-    xanchor: "left", font: { color: css("--muted") } }];
-  Plotly.react("forecast-chart", traces, l, PLOT);
-
-  const peaks = {};
-  for (const m of present(z.models)) {
-    z.models[m].ts.forEach((t, i) => {
-      const day = t.slice(0, 10);
-      peaks[day] ??= {};
-      peaks[day][m] = Math.max(peaks[day][m] ?? 0, z.models[m].q50[i] ?? 0);
-    });
-  }
-  const cols = present(z.models);
-  $("forecast-table").innerHTML = table(["Day (ET)", ...cols.map(swatch)],
-    Object.keys(peaks).sort().map((d) => [d, ...cols.map((m) => fmt(peaks[d][m]))]));
-}
-
-// the date of the first day-ahead forecast target, before anything is scored
+// before anything is scored, say when the first score will come
 const nextDay = (d) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
 const waiting = () => `No live day has been scored yet. The first is ${nextDay(latest.first_live)}; ` +
   "it is scored by the next daily run after all of its actual load is published.";
@@ -91,22 +57,16 @@ function wins(zone, model) {
   return `${pairs.filter(([a, b]) => a < b).length} of ${pairs.length}`;
 }
 
-const rowsFor = (bucket, zone) => scores.rows
-  .filter((r) => r.window === "all" && r.bucket === bucket && r.zone === zone && r.model in MODELS);
-const pValue = (v) => (v === null || v === undefined ? "–" : v < 0.001 ? "<0.001" : fmt(v, 3));
+const rowsFor = (zone) => scores.rows
+  .filter((r) => r.window === "all" && r.bucket === "D1" && r.zone === zone && r.model in MODELS);
 
 function drawLeaderboard() {
-  const bucket = $("bucket").value, zone = $("zone").value;
-  const rows = rowsFor(bucket, zone).sort((a, b) => a.mape - b.mape);
-  if (!rows.length) {
-    $("leaderboard").innerHTML = `<p>${bucket === "D1" ? waiting() : "No two-day-ahead forecast has been scored yet."}</p>`;
-    return;
-  }
-  const d1 = bucket === "D1";
-  $("leaderboard").innerHTML = table(
-    ["Model", "Days", "MAPE", "MAE (MW)", "Peak error (MW)", ...(d1 ? ["Days better than NYISO", "p"] : [])],
-    rows.map((r) => [swatch(r.model), r.n_days, fmt(r.mape, 2) + "%", fmt(r.mae), fmt(r.peak_abs_err),
-      ...(d1 ? (r.model === "NYISO" ? ["–", "–"] : [wins(zone, r.model), pValue(r.dm_p)]) : [])]));
+  const zone = $("zone").value;
+  const rows = rowsFor(zone).sort((a, b) => a.mape - b.mape);
+  if (!rows.length) { $("leaderboard").innerHTML = `<p>${waiting()}</p>`; return; }
+  $("leaderboard").innerHTML = table(["Model", "MAPE", "Peak miss (MW)", `Better than NYISO (${rows[0].n_days} days)`],
+    rows.map((r) => [swatch(r.model), fmt(r.mape, 2) + "%", fmt(r.peak_abs_err),
+      r.model === "NYISO" ? "–" : wins(zone, r.model)]));
 }
 
 function drawActuals() {
@@ -121,10 +81,10 @@ function drawActuals() {
     { count: 7, label: "7 days", step: "day", stepmode: "backward" },
     { count: 30, label: "30 days", step: "day", stepmode: "backward" },
     { step: "all", label: "all" }] };
+  if (phone()) l.xaxis.rangeselector.y = 1.12;  // above the unit label, not on top of it
+  l.margin.t = phone() ? 58 : 32;
   // open on the last two weeks once there is more than that
   if (t.ts.length > 14 * 24) l.xaxis.range = [t.ts[t.ts.length - 14 * 24], t.ts[t.ts.length - 1]];
-  l.margin.t = phone() ? 58 : 32;
-  if (phone()) l.xaxis.rangeselector.y = 1.12;  // above the unit label, not on top of it
   Plotly.react("actual-chart", traces, l, PLOT);
 
   const cols = present(h.mape);
@@ -156,7 +116,7 @@ function drawErrors() {
 function drawZones() {
   const cols = ORDER.filter((m) => scores.rows.some((r) => r.model === m));
   const body = latest.zone_order.map((zone) => {
-    const by = Object.fromEntries(rowsFor("D1", zone).map((r) => [r.model, r.mape]));
+    const by = Object.fromEntries(rowsFor(zone).map((r) => [r.model, r.mape]));
     const best = Math.min(...Object.values(by));
     return Object.keys(by).length ? [zone, ...cols.map((m) => (by[m] === undefined ? "–"
       : by[m] === best ? `<strong>${fmt(by[m], 2)}%</strong>` : fmt(by[m], 2) + "%"))] : null;
@@ -164,38 +124,25 @@ function drawZones() {
   $("zones").innerHTML = body.length ? table(["Zone", ...cols.map(swatch)], body) : `<p>${waiting()}</p>`;
 }
 
-const INPUT_NAMES = {
-  temp_c: "temperature", heat_index_c: "heat index", wind_chill_c: "wind chill",
-  radiation_wm2: "solar radiation", holiday: "a holiday flag",
-};
-
 function drawMethods() {
-  const runs = latest.run_counts;
+  const inputs = (latest.weather_inputs ?? ["temp_c"]).map((v) => INPUT_NAMES[v] ?? v).join(", ");
   $("methods-body").innerHTML = `<ul>
-    <li><b>Issue time:</b> ${latest.issue_time_local} US Eastern. Only data available by then is used.
-      An hour of actual load counts as available ${latest.actuals_lag_hours} h after it ends.</li>
-    <li><b>Models:</b> Chronos-2, Chronos-3 and Timestral, zero-shot with no fine-tuning. Each reads the last
-      ${latest.context_hours / 168} weeks of hourly load.</li>
-    <li><b>NYISO forecast:</b> for each hour, the latest <code>isolf</code> file already posted at the issue time.
-      The rest of the issue day therefore comes from the previous morning's file.</li>
-    <li><b>Inputs:</b> besides load, every model gets, hourly,
-      ${(latest.weather_inputs ?? ["temp_c"]).map((v) => INPUT_NAMES[v] ?? v).join(", ")}
-      (weather at one point per zone). Weather is from the NWS National Blend, radiation from NOAA's GFS, both via
-      <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).</li>
-    <li><b>No weather look-ahead:</b> each hour uses a model run old enough to have been published by the issue
-      time (assuming a 6 h delay), so the weather can be up to a day staler than what was really available.
-      NYISO's own weather inputs differ and are not published here.</li>
-    <li><b>Live forecasts only:</b> every forecast here was produced by the daily job on its issue date,
-      before the next day began. Nothing is replayed after the fact. ${latest.live_days} issue dates so far,
-      starting ${latest.first_live}.</li>
-    <li><b>Scoring:</b> all models are scored on the same hours and the same actuals (palIntegrated).
-      NYCA is the sum of the 11 zones: actuals, NYISO and every model are summed the same way.
-      Summing zonal 10-90% limits makes the statewide band wider than needed. Holidays and extreme days are included.</li>
-  </ul><div class="scroll">` + table(["Model", "Version used in the latest run"],
-    present(latest.versions).map((m) => [swatch(m), latest.versions[m]])) + "</div>";
+    <li><b>Live only.</b> Every forecast is made by a daily job at ${latest.issue_time_local} US Eastern, using only
+      data available then, and is never redone. ${latest.live_days} issue dates so far, starting ${latest.first_live}.</li>
+    <li><b>Models.</b> Chronos-2, Chronos-3 and Timestral, used as they come, with no training on this data. Each reads
+      the last ${latest.context_hours / 168} weeks of hourly load for a zone, plus ${inputs} as inputs.</li>
+    <li><b>Weather.</b> NWS National Blend (radiation from NOAA's GFS) via
+      <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), one point per zone. Each hour uses a weather run
+      old enough to have been published by the issue time.</li>
+    <li><b>NYISO.</b> The latest NYISO forecast file posted before the issue time. NYISO's own inputs are not public.</li>
+    <li><b>Scoring.</b> All forecasts are scored on the same hours against NYISO's published load. Statewide (NYCA) is
+      the sum of the 11 zones for every forecaster. Holidays and extreme days are included.</li>
+  </ul><details><summary>Model versions</summary><div class="scroll">` +
+    table(["Model", "Version used in the latest run"], present(latest.versions).map((m) => [swatch(m), latest.versions[m]])) +
+    "</div></details>";
 }
 
-function drawAll() { drawLeaderboard(); drawActuals(); drawErrors(); drawZones(); drawForecast(); }
+function drawAll() { drawLeaderboard(); drawActuals(); drawErrors(); drawZones(); }
 
 async function load(name) {
   const r = await fetch(`data/${name}.json`, { cache: "no-store" });
@@ -210,12 +157,10 @@ async function load(name) {
     $("updated").textContent = `Could not load data (${e.message}). Serve this folder over HTTP.`;
     return;
   }
-  const when = (s) => (s ? s.slice(0, 16).replace("T", " ") + " ET" : "unknown");
-  $("updated").textContent = `Forecast issued ${when(latest.issue_time)}; NYISO file posted ${when(latest.nyiso_posted)}; page built ${when(latest.built_at)}.`;
+  const built = latest.built_at ? latest.built_at.slice(0, 16).replace("T", " ") + " ET" : "unknown";
+  $("updated").textContent = `Updated ${built}.`;
   $("zone").innerHTML = latest.zone_order.map((z) => `<option>${z}</option>`).join("");
   $("zone").addEventListener("change", drawAll);
-  $("bands").addEventListener("change", drawForecast);
-  $("bucket").addEventListener("change", drawLeaderboard);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
   // redraw when a phone is turned, since the chart layout differs by width
   let wasPhone = phone();

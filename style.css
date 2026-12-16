@@ -10,58 +10,49 @@
     --chronos2: #338ced; --chronos3: #e76624; --timestral: #00a888; --nyiso: #d28e05;
   }
 }
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+main { max-width: 900px; min-width: 0; margin: 0 auto; padding: 16px; }
 h1 { font-size: 1.5rem; margin: 0 0 4px; }
 h2 { font-size: 1.1rem; margin: 32px 0 8px; }
 p { margin: 4px 0; }
 a { color: inherit; }
 .muted { color: var(--muted); font-size: 0.9rem; }
+
 .controls { margin-top: 16px; }
-label { margin-right: 16px; }
-select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--grid); border-radius: 4px; padding: 2px 6px; }
-.chart { width: 100%; height: 420px; }
+select { font: inherit; background: var(--surface); color: var(--text); border: 1px solid var(--grid);
+  border-radius: 4px; padding: 2px 6px; min-height: 36px; }
+summary { padding: 8px 0; cursor: pointer; }
+
+.chart { width: 100%; height: 400px; }
 .chart.none { height: auto; }
-.scroll { overflow-x: auto; }
+
+/* wide tables scroll sideways in their box; the first column stays in view and an edge shadow shows more */
+.scroll {
+  overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(128, 128, 128, .45), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(128, 128, 128, .45), transparent) right center / 12px 100% no-repeat scroll;
+}
 table { border-collapse: collapse; width: 100%; margin: 8px 0; font-variant-numeric: tabular-nums; }
 th, td { padding: 4px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
 th { color: var(--muted); font-weight: 600; }
-th:first-child, td:first-child { text-align: left; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
 .swatch { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; }
 
-/* wide tables scroll sideways inside their box; the first column stays in view */
-html { -webkit-text-size-adjust: 100%; }
-main { min-width: 0; }
-.scroll { -webkit-overflow-scrolling: touch; max-width: 100%; }
-.scroll th:first-child, .scroll td:first-child { position: sticky; left: 0; background: var(--surface); }
-summary { padding: 8px 0; cursor: pointer; }
-select { min-height: 36px; }
-
 @media (max-width: 640px) {
-  body { font-size: 15px; }
   main { padding: 12px; }
   h1 { font-size: 1.3rem; }
   h2 { margin: 28px 0 8px; }
   /* the zone picker stays at the top while scrolling */
   .controls { position: sticky; top: 0; z-index: 5; margin: 12px -12px 0; padding: 8px 12px;
     background: var(--surface); border-bottom: 1px solid var(--grid); }
-  label { display: block; margin: 8px 0; }
   select { font-size: 16px; min-height: 44px; width: 100%; max-width: 320px; }  /* 16px stops iOS zooming in */
-  label.check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-  input[type=checkbox] { width: 22px; height: 22px; }
   summary { min-height: 44px; display: flex; align-items: center; }
   .chart { height: 340px; }
   table { font-size: 13px; }
   th, td { padding: 6px 8px; }
-  th { white-space: normal; vertical-align: bottom; min-width: 4.5rem; }
-  th:first-child { min-width: 0; }
-}
-
-/* a soft shadow at an edge that has more table beyond it */
-.scroll {
-  background:
-    linear-gradient(to right, var(--surface) 30%, transparent) left center / 40px 100% no-repeat local,
-    linear-gradient(to left, var(--surface) 30%, transparent) right center / 40px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgba(128, 128, 128, .45), transparent) left center / 12px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgba(128, 128, 128, .45), transparent) right center / 12px 100% no-repeat scroll;
+  th { white-space: normal; vertical-align: bottom; }
 }
