@@ -32,7 +32,7 @@ function layout(yTitle) {
   const small = phone();
   return {
     paper_bgcolor: css("--surface"), plot_bgcolor: css("--surface"),
-    font: { color: css("--text"), family: "system-ui, sans-serif", size: small ? 12 : 13 },
+    font: { color: css("--text"), family: "-apple-system, Segoe UI, Helvetica, Arial, sans-serif", size: small ? 12 : 13 },
     margin: small ? { l: 8, r: 8, t: 22, b: 80 } : { l: 56, r: 12, t: 8, b: 36 },
     hovermode: "x unified", dragmode: small ? false : "zoom",
     hoverlabel: { bgcolor: css("--surface") },
@@ -161,7 +161,6 @@ async function load(name) {
   $("updated").textContent = `Updated ${built}.`;
   $("zone").innerHTML = latest.zone_order.map((z) => `<option>${z}</option>`).join("");
   $("zone").addEventListener("change", drawAll);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
   // redraw when a phone is turned, since the chart layout differs by width
   let wasPhone = phone();
   addEventListener("resize", () => { if (phone() !== wasPhone) { wasPhone = phone(); drawAll(); } });
