@@ -3,7 +3,7 @@
   color-scheme: light;
   --surface: #ffffff; --text: #141414; --muted: #6d6a63; --grid: #dedad0; --rule: #1a1a1a; --accent: #8a1c1c;
   --hover: #f6f5f1;
-  --chronos2: #2f6fb7; --chronos3: #c96a22; --timestral: #2c8a5b; --nyiso: #6d6a63;
+  --chronos2: #2f6fb7; --chronos3: #c96a22; --chronos3year: #8a4fb0; --timestral: #2c8a5b; --nyiso: #6d6a63;
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
 }
